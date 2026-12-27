@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>横屏布局对照 · 战法道</title>
+<style>
+*{box-sizing:border-box}body{background:#121415;color:#e7e1d3;margin:0;font:15px/1.6 system-ui,"PingFang SC",sans-serif}main{width:min(1080px,96vw);margin:22px auto}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}h1{font:600 25px/1.3 "Songti SC",serif;margin:0}small,footer{color:#aca99d;font-size:13px}button,a{touch-action:manipulation;font:inherit;color:#ccc6b9;cursor:pointer}button{border:1px solid #42423f;background:#212325;padding:7px 15px;border-radius:5px}button[aria-pressed=true]{color:#ffe4ae;background:#423525;border-color:#b78a4c}button:hover{border-color:#b78a4c}#screen{width:100%;position:relative;aspect-ratio:16/9;background:#242323;overflow:hidden;container-type:inline-size;box-shadow:0 6px 28px #0005}img,#plan{width:100%;height:100%;position:absolute;object-fit:contain;inset:0}#plan{background:linear-gradient(45deg,transparent 49%,#69533944 50%,transparent 51%) 0 0 / 5cqw 4cqw,linear-gradient(-45deg,transparent 49%,#69533944 50%,transparent 51%) 0 0 / 5cqw 4cqw,radial-gradient(ellipse at 49% 41%,#c0a574,#907957 62%,#534433);color:#fff6d7;font-size:1.48cqw}
+#plan>div,#focus{display:grid;place-items:center;position:absolute;text-align:center;line-height:1.25;border:1px solid #947b55;background:#231f19db;text-shadow:0 1px 2px black;box-shadow:inset 0 0 0 2px #17130e80}
+#plan .key{border-radius:50%;box-shadow:0 0 0 .2cqw #3e3225,inset 0 0 0 .2cqw #b49864a6}.key b{font-weight:600}#plan .plain{background:transparent;border:none;box-shadow:none}#plan .hp{background:radial-gradient(circle at 32% 30%,#fff 1%,transparent 13%),radial-gradient(circle,#0000 18%,#000b 70%),linear-gradient(90deg,#cb1a0f 49%,#191316 50%,#124aaf 51%);border:.54cqw ridge #826742}#focus{pointer-events:none;border:2px solid #ffdc72;outline:1px solid #4d381f;border-radius:6px;background:transparent;box-shadow:0 0 0 150vmax #0006;transition:all .18s}#focus[hidden],[hidden]{display:none!important}article{margin:14px 0;border-bottom:1px solid #393836;padding-bottom:10px}p{margin:10px 0;color:#d5cfbf}strong{color:#f9d697}footer a{color:#ceb383}#info{min-height:3.3em}#tools{justify-content:space-between;display:flex;flex-wrap:wrap;gap:6px}footer{justify-content:space-between}#expand{padding:6px 10px}body.large main{margin:0;width:100%}body.large :is(article,footer,header){display:none}body.large #screen{width:min(100vw,177.7778dvh);margin:auto}#exit{position:fixed;top:3px;left:47%;font-size:12px;opacity:.8;padding:3px 8px}
+@media(max-width:850px){main{margin:8px auto}button{font-size:13px;padding:5px 8px}nav{gap:4px}h1{font-size:20px}header{margin-bottom:8px}#info{font-size:14px}}
+</style><main>
+<header><h1>横屏布局对照 <small>16 ∶ 9</small></h1><nav id="tabs"></nav><button id="expand">只看画面</button></header>
+<section id="screen"><img id="one" alt="参考一，土城双列技能" src="data:image/png;base64,REF_ONE"><img hidden id="two" alt="参考二，地宫弧形技能" src="data:image/png;base64,REF_TWO"><div id="plan" hidden></div><aside id="focus" hidden></aside></section>
+<button id="exit" hidden>退出预览</button>
+<article><div id="tools"><nav id="choices"></nav><button id="switch">方案切换为弧形</button></div><p id="info" aria-live="polite"></p></article>
+<footer><span>前两张为你提供的截图。建议稿只比较位置，技能名代替图标。</span><nav>其他实机参考　<a target="_blank" rel="noreferrer" href="https://5b0988e595225.cdn.sohucs.com/images/20190817/1d7e24980c1f49e19b17d1d04068c92b.png">石墓双列</a> · <a target="_blank" rel="noreferrer" href="https://www.566z.com/images/1640657827103501.png">魔龙洞穴</a> · <a target="_blank" rel="noreferrer" href="https://pic.kts.g.mi.com/hussan_talos0b648295690af738527c084c64822f22_1597984880.jpg">比奇城外</a></nav></footer></main>
+<script>
+const $=s=>document.getElementById(s), mark=$('focus')
+let view=0,zone=0,arc=false
+function rect(el,[x,y,w,h]){Object.assign(el.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'})}
+function draw(){
+ const board=$('plan');board.replaceChildren()
+ function box(t,x,y,w,h,c='',color=''){let d=document.createElement('div');d.innerHTML=t;rect(d,[x,y,w,h]);d.className=c;if(color)d.style.background=color;board.append(d)}
+ function key(t,x,y,w=6,b=''){box(t,x-w/2,y-w*8/9,w,w*16/9,'key',b)}
+ box('金币　 182600　　元宝　 330',0,0,26,5)
+ box('清风道人　 178级　 ▰▰▰▰▰　查',36,1,29,6)
+ box('回收　　首领　　传送　　设置　 〉',61,9,25,6)
+ box('藏剑山庄<br>·　　　◆　<br>　　▲　　　·<br>110，64',88,0,12,21)
+ ;['和平','界面','组队'].forEach((t,i)=>box(t,0,7+i*10,4.5,9))
+ box('清风道人<br>▰▰▰▰<br>◎',54,25,13,10,'plain')
+ box('无名<br>▰▰▰▰<br>▲',45,41,10,10,'plain')
+ box('龙纹戒指<br>✧',30,49,12,7,'plain')
+ key('移动',13,76,13,'#211e195c')
+ box('',24,76,10,17.77,'key hp')
+ box('1432 / 1432　1999 / 1999',20,93.5,18,3,'plain')
+ box('附近　清风道人加入队伍<br>拾取　获得龙纹戒指<br>队伍　一起去找庄主',38,81,28,15)
+ ;['红药','蓝药','随机','回城'].forEach((t,i)=>key(t,41.5+i*7,74,6.1))
+ box('藏剑山庄　110，64　　　　等级 168　　　　经验 ▰▰▰▰▰▰▰▱▱▱　70%',0,96.5,100,3.5)
+ key('普攻',89,81,10,'#634521')
+ key('玩家',96,70,5.8);key('怪物',96,88,5.8)
+ box('背包',68,75,6,9);box('角色',68,86,6,9);box('挂机',76,86,6,9)
+ const skills=arc?[[78,78],[79,65],[82,53],[88,44],[95,37],[88,30]]:[[83,33],[90,33],[83,46],[90,46],[83,59],[90,59]]
+ ;['火符','施毒','治愈','隐身','神兽','防御'].forEach((t,i)=>key(t,...skills[arc?i:5-i],6.3,['#833911','#354f17','#216953','#194063','#6b2720','#674613'][i]))
+}
+const labels=['全局','技能与普攻','底栏与药品','目标与组队','地图与菜单']
+const frames=[
+ [null,[77,28,22.8,66],[23,62,51,37],[90,27,9,15],[24,0,75,26]],
+ [null,[77,54,22.8,42],[22,76,46,23],[39,0,21,10],[77,0,23,24]],
+ [null,[arc?74:79,23,arc?26:21,72],[19,66,48,34],[35,0,31,9],[60,0,40,22]]]
+const notes=[
+ ['土城里的双列技能在右侧，红蓝球、聊天和四个快捷位连成一排。建议保留这些位置，把顶上的活动入口收起来。','双列六键，适合道士。右边的组队、商城、排行占了拇指位置，建议移走，留下切玩家和切怪物。','球在屏宽约三成处，四个快捷位压在聊天框上方。截图的红框是攻略标记。','原图把组队放在技能旁。建议移到左侧标签，点选玩家后也可直接邀请。','小地图位置合适。将两排活动精简为回收、首领、传送、设置。'],
+ ['地宫图的目标血条靠上居中，角色周围的视野更开阔。建议采用这个位置来显示当前目标。','四个技能贴着普攻排成弧线。手指少挪动就能打出连续攻击。六技能展开后，最远两格适合放低频技能。','这里的五格快捷栏紧贴聊天框。四格就够放红药、蓝药、随机卷、回城卷，可长按替换。','上方血条显示目标。点选只锁定，点目标栏才展开查看装备、邀请组队，避免误触发 PK。','地图下方的功能键和左侧任务板占了视野。战斗时收起任务，只留小地图和入口。'],
+ ['建议保留第一张的双列六键、四个快捷位，加上第二张的顶部目标栏。可在下方试换弧形，其他区域保持原位。','双列与弧形都保留六个技能。高频技能最靠近普攻，召唤和防御放远端。两种布局只换技能位置。','左手摇杆和红蓝球分开。聊天默认三行，四个快捷位支持长按替换。更好的装备在聊天区临时提示，避开普攻和药品。','点玩家只锁定，点顶部目标栏查看装备或邀请组队。和平模式下不会误伤。切换攻击模式并主动出手后，假人才反击。','地图固定右上角，四个入口单排可收。组队名单从左侧展开，目标栏优先显示敌人，避免挡住人物和掉落。']]
+function buttons(id,titles,fn){titles.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>{fn(i);show()};$(id).append(b)})}
+function show(){
+ ['one','two','plan'].forEach((id,i)=>$(id).hidden=i!==view)
+ for(let [id,idx] of [['tabs',view],['choices',zone]])Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===idx))
+ $('switch').textContent=view===2?'切换为'+(arc?'双列':'弧形'):'查看建议布局'
+ $('info').innerHTML='<strong>'+['土城 · 双列','地宫 · 弧形','建议布局'][view]+'　</strong>'+notes[view][zone]
+ frames[2][1]=[arc?74:79,23,arc?26:21,72];mark.hidden=!zone;if(zone)rect(mark,frames[view][zone])
+}
+buttons('tabs',['① 土城双列','② 地宫弧形','③ 建议布局'],i=>view=i);buttons('choices',labels,i=>zone=i)
+$('switch').onclick=()=>{if(view===2)arc=!arc;view=2;draw();show()}
+function large(v){document.body.classList.toggle('large',v);$('exit').hidden=!v}
+$('expand').onclick=()=>large(true);$('exit').onclick=()=>large(false)
+document.onkeydown=e=>{if(e.key==='Escape')large(false);if(['ArrowLeft','ArrowRight'].includes(e.key)){view=(view+(e.key==='ArrowLeft'?2:1))%3;show()}}
+draw();show()
+</script></html>

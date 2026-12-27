@@ -1,0 +1,30 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('url')
+;(async()=>{
+const b=await chromium.launch({channel:'chrome',headless:true})
+try{
+ const p=await b.newPage({viewport:{width:836,height:380},hasTouch:true});p.setDefaultTimeout(3500)
+ p.on('pageerror',e=>console.log('ERR',e.message))
+ await p.goto(pathToFileURL('build/Longsha.html').href)
+ await p.waitForSelector('#job0')
+ const ev=t=>p.evaluate(t),tap=x=>p.tap('#'+x)
+ await ev('start(0);hero.lv=290;hero.gold=80000;hero.frags=1180;hero.journey.stones=20;hero.gear=fullGear(11);statLine(hero);travel(0)')
+ await tap('skillbook')
+ console.log('F8',await ev('[$("assign7").innerText,hero.hot]'))
+ await tap('learn2');await tap('assign7')
+ console.log('swap',await ev('[$("assign7").innerText,hero.hot]'))
+ await tap('close');await tap('char');await tap('slot12');await tap('turnRight')
+ console.log('shield',await ev('[rotation,gearSlot,document.querySelector(".gearFacts").innerText]'))
+ await tap('conceal');await tap('spin');await p.waitForTimeout(730);await tap('spin')
+ console.log('turn',await ev('[rotation,spinning,hideWings]'))
+ await tap('close')
+ await ev('hero.bag=Array.from({length:60},(_,i)=>{let e=item(0,10,14+i%4);e.style=i%6;return e})')
+ await tap('bag');await tap('fusion')
+ for(const x of [59,58,57]){
+ await ev('document.querySelector(".page-fusion .list").scrollTop=4000')
+ await tap('fusePart'+x)
+ console.log('list',x,await ev('[document.querySelector(".page-fusion .list").scrollTop,crucible.length]'))
+ }
+ await tap('fuseSoul1');await tap('fuseReview');await tap('fuseConfirm')
+ console.log('result',await ev('[selectedItem,hero.bag.length,hero.bag[selectedItem].soul,hero.bag[selectedItem].lock]'))
+}finally{await b.close()}
+})().catch(e=>console.error(e))

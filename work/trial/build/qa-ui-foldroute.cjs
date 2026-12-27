@@ -1,0 +1,13 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
+(async()=>{
+ const browser=await chromium.launch({headless:true,channel:'chrome'});try{
+ const p=await browser.newPage({viewport:{width:1080,height:608},hasTouch:true});p.setDefaultTimeout(5000);p.on('pageerror',e=>console.log('ERR',String(e)));
+ const ev=src=>p.evaluate(src),click=sel=>p.tap('#'+sel),snap=async k=>{await p.waitForTimeout(100);await p.screenshot({path:'build/qa-ui-'+k+'.jpg'})};
+const clicks=async(...xs)=>{for(const x of xs)await click(x)}, wait=async (x,n=4500)=>p.waitForFunction(x,null,{timeout:n}).catch(()=>console.log('WAIT',x)), watch=async tag=>{await snap(tag);console.log(tag,await ev('[view,job,coords(hero),zone.id,hero.hp,hero.lv,goal?.site?.type,runArea?.title,target?.name,auto,time.toFixed(2),hero.kills,hero.bag.length,$("toast").hidden?"":$("toast").textContent]'))}
+const pointtap=async exp=>{const [x,y]=await ev('(()=>{const q='+exp+',b=canvas.getBoundingClientRect();return [(q.x-camX)*scale+b.left,(q.y-camY)*scale+b.top]})()'); console.log('tap',x,y,await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,{x,y}));await p.touchscreen.tap(x,y)}
+await p.goto(pathToFileURL('web/index.html').href);await p.waitForSelector('#job0');await snap('freshstart');await click('job0');await p.fill('#roleName','陌上问剑');await p.keyboard.press('Enter');await snap('freshgate');await p.waitForSelector('#arrival',{state:'detached'});
+
+await p.setViewportSize({width:1252,height:1156});await watch('fstate1');await pointtap("point('portal')");await wait("!!view",1250);await watch('fclickblue');if(await ev('view'))await click('close');
+await click('gate');await wait('!!view');await clicks('chapter4','zone34','close','settings','role','job1');await p.fill('#roleName','青衫云游');await click('enterWorld');await p.waitForSelector('#arrival',{state:'detached'});await click('gate');await wait('!!view');await watch('fstale');console.log('new mage recommended',await ev('[hero.name,hero.active,selectedMap]'));
+await clicks('chapter0','zone1','travel');await watch('fmine');await click('minimap');await click('route'+await ev("field.points.findIndex(m=>m.type==='hall')"));await wait('!!view||!goal',45000);await watch('fhall');if(await ev("view==='passage'")){await click('cross');await watch('finhall');await click('pickMob');await watch('fpick');await click('auto');await wait('!!view||quest().big||!hero.hp',55000);await watch('fclear');console.log('rewards',await ev('[hero.gold,hero.kills,hero.lv,hero.bag.map(e=>titleOf(e)),drops.map(d=>titleOf(d.e)),hero.pots,quest()]'));await p.waitForTimeout(2400);await watch('fafter')}
+}finally{await browser.close()}})().catch(e=>console.error(e))

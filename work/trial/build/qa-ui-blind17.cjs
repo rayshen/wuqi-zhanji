@@ -1,0 +1,26 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
+(async()=>{
+ const browser=await chromium.launch({headless:true,channel:'chrome'});try{
+ const p=await browser.newPage({viewport:{width:1080,height:608},hasTouch:true});p.setDefaultTimeout(5000);p.on('pageerror',e=>console.log('ERR',String(e)));
+ const ev=src=>p.evaluate(src),click=sel=>p.tap('#'+sel),snap=async k=>{await p.waitForTimeout(100);await p.screenshot({path:'build/qa-ui-'+k+'.jpg'})};
+const clicks=async(...xs)=>{for(const x of xs)await click(x)}, wait=async (x,n=4500)=>p.waitForFunction(x,null,{timeout:n}).catch(()=>console.log('WAIT',x)), watch=async tag=>{await snap(tag);console.log(tag,await ev('[view,job,coords(hero),zone.id,hero.hp,hero.lv,goal?.site?.type,runArea?.title,target?.name,auto,time.toFixed(2),hero.kills,hero.bag.length,$("toast").hidden?"":$("toast").textContent]'))}
+const pointtap=async exp=>{const [x,y]=await ev('(()=>{const q='+exp+',b=canvas.getBoundingClientRect();return [(q.x-camX)*scale+b.left,(q.y-camY)*scale+b.top]})()'); console.log('tap',x,y,await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,{x,y}));await p.touchscreen.tap(x,y)}
+await p.goto(pathToFileURL('web/index.html').href);await p.waitForSelector('#job0');await snap('blstart');await click('job0');await p.fill('#roleName','陌上问剑');await p.keyboard.press('Enter');await snap('blgate');await p.waitForSelector('#arrival',{state:'detached'});
+const pause=n=>p.waitForTimeout(n), check=()=>ev('[view,coords(hero),goal?.site?.name,goal&&coords(goal),target?.name,auto,pk,sanctuary(),$("peace")?.textContent,time.toFixed(2),$("toast").hidden?"":$("toast").textContent]')
+const res=async(w,h)=>{await p.setViewportSize({width:w,height:h});await pause(230)}
+const circle=async(i,dx=0,dy=0)=>{const x=await ev('field.points['+i+'].x+'+dx),y=await ev('field.points['+i+'].y+'+dy);await pointtap('({x:'+x+',y:'+y+'})')}
+const settle=async(n=10500)=>{await wait('!!view||!goal&&hero.arrival<time',n);await pause(260);return check()}
+const back=async()=>{for(let n=0;n<4&&await ev("!!view");n++)await click('close');if(await ev('tiles(hero,field.entry)>0')){await click('home');await pause(200)};if(await ev("!!target"))await click("unselect")}
+const mclick=async(i,dy=0)=>{const [x,y]=await ev('(()=>{const r=$("localmap").getBoundingClientRect(),s=field.points['+i+'];return [r.left+s.x*r.width/W,r.top+(s.y/H+'+dy+'/360)*r.height]})()');await p.touchscreen.tap(x,y)}
+const trace=async()=>ev('(()=>{const r=canvas.getBoundingClientRect();return bots.filter(o=>o.present&&o.hp).map(o=>{let q=displayPos(o),x=r.left+(q.x-camX)*scale,y=r.top+(q.y-camY-38)*scale;const el=document.elementFromPoint(x,y);return[o.id,coords(o),o.name,Math.round(x),Math.round(y),el===canvas?1:el?.closest("button")?.id||el?.id||0,Math.max(0,Math.min(y+38*scale,innerHeight)-Math.max(y-40*scale,0))>0&&x>=0&&x<innerWidth?1:0]})})()')
+const checkFuse=async()=>ev(`(()=>{const q=fusionPlan(crucible,inscription);return[view,hero.gold,hero.frags,hero.journey.stones,hero.bag.length,crucible.map(a=>hero.bag.indexOf(a)),inscription,q&&titleOf(q.result),q?.error,$("fuseReview")?.disabled,selectedItem,hero.bag[selectedItem]&&titleOf(hero.bag[selectedItem]),[...document.querySelectorAll("#panel button[id^=fusePart]")].map(a=>a.id)]})()`)
+await clicks('bag','fusion');console.log('fresh',await checkFuse());await snap('blfempty');await click('close')
+await ev('Object.assign(hero,{bag:[item(0,0,3),item(1,0,8),item(4,0,12),item(2,0,18),{...item(6,0,2),lock:true},item(3,0,5),{...item(0,10,12),style:2},item(17,10,16),item(7,10,14),item(8,11,10),{...item(0,10,12),origin:1},{...item(0,10,12),edge:1},{...item(0,10,12),luck:1},{...item(0,10,12),soul:1}]})')
+await res(836,380);await clicks("bag","fusion");console.log('initial',await checkFuse());await snap('blflist');await clicks("fusePart0","fusePart1","fusePart2","fuseSoul1")
+await snap('blfsoullow');console.log('low',await checkFuse());await click('fuseSoul1');console.log('low2',await checkFuse());await click('fuseReview');await snap('blfconfirm');const before=await ev('JSON.stringify([hero.gold,hero.bag])');await click("fuseBack");console.log('cancel',before===await ev('JSON.stringify([hero.gold,hero.bag])'));await clicks('fuseReview','fuseConfirm');console.log('done',await checkFuse());await snap('blfmade');await click('close')
+await res(1080,608);await clicks('bag','fusion','fusePart3','fusePart4','fusePart5','fuseSoul2');console.log('higherr',await checkFuse());await snap('blfphigh');await click('close')
+await ev('Object.assign(hero,{lv:300,gold:8800,frags:60});hero.journey.stones=8')
+await clicks('bag','fusion','fusePart3','fusePart4','fusePart5','fuseSoul1');console.log('high',await checkFuse());await snap('blfhigh')
+await res(1252,1156);await snap('blfhighf');await click('fuseReview');await snap('blfhconfirm');await click('fuseConfirm');console.log('doneH',await checkFuse(),await ev("hero.bag.at(-1)"));await snap('blfhmade');await click('close')
+await p.reload();await p.waitForSelector('#job0');await clicks("job0","enterWorld");await p.waitForSelector('#arrival',{state:'detached'});await click("bag");console.log("persist",await ev("[hero.bag.length,hero.bag.at(-1),hero.gold,hero.frags,hero.journey.stones]"))
+}finally{await browser.close()}})().catch(e=>console.error(e))

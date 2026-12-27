@@ -1,0 +1,103 @@
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const fs=require('node:fs'),assert=require('node:assert/strict')
+process.chdir(__dirname)
+fs.mkdirSync('build',{recursive:true})
+;(async()=>{
+ const browser=await chromium.launch({headless:true,channel:process.env.CHROME_CHANNEL||'chrome'})
+ try{
+ const p=await browser.newPage({viewport:{width:1080,height:608},hasTouch:true})
+ p.setDefaultTimeout(8000)
+ await p.addInitScript(()=>{let seed=731; Math.random=()=>((seed=seed*16807%2147483647)/2147483647)})
+ const errors=[]
+ p.on('pageerror',err=>{if(errors.length<6)console.error(err);errors.push(err.message)})
+ p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url().slice(0,90))})
+ const click=async id=>{
+  await p.locator('#'+id).tap()
+  if(id.startsWith('job')){
+   if(await p.locator('#roleName').count())await p.fill('#roleName','云山'+id.slice(3))
+   await p.locator('#enterWorld').tap()
+   await p.waitForSelector('#arrival',{state:'detached'})
+  }
+ }
+ const shot=async id=>{await p.waitForTimeout(150);await p.screenshot({path:'build/'+id+'.jpg',quality:94})}
+ const test=async expression=>assert.ok(await p.evaluate(expression),expression)
+ const wait=expression=>p.waitForFunction(expression,null,{timeout:19000})
+ const face=async name=>{
+  await shot(name)
+  const result=await p.evaluate(()=>{
+   const el=document.querySelector('#panel'),ids=[...document.querySelectorAll('[id]')].map(o=>o.id)
+   const r=el.getBoundingClientRect()
+   return {overflow:Math.max(...Array.from(el.children,n=>n.getBoundingClientRect().bottom-r.bottom)),off:r.bottom-innerHeight,duplicates:ids.filter((id,i)=>ids.indexOf(id)!==i)}
+  })
+  console.log(name,JSON.stringify(result))
+  assert.deepEqual(result.duplicates,[]);assert.ok(result.overflow<=1&&result.off<=1)
+ }
+ await p.goto(pathToFileURL(process.argv[2]||'build/Longsha.html').href)
+ await click('job0')
+ await click('adventures');await face('hub12')
+ await click('panel_lord');await click('book9');await face('relic12')
+ await click('panel_adventures');await click('guard')
+ const place=async(i,t)=>{
+  await click('bow'+t)
+  const [x,y]=await p.evaluate(i=>bowSpots[i],i)
+  const r=await p.locator('#battlement').boundingBox()
+  await p.touchscreen.tap(r.x+x*r.width/560,r.y+y*r.height/352)
+  await test('defense.bows['+i+'].id==='+t)
+ }
+ await place(7,1);await place(6,0);await place(4,2)
+ await click('redeploy')
+ const newSquare=await p.locator('#battlement').boundingBox()
+ await p.touchscreen.tap(newSquare.x+150,newSquare.y+176)
+ await test('defense.bows[9].id===2&&defense.cash===10&&!defense.bows[4]')
+ await click('redeploy');await p.touchscreen.tap(newSquare.x+236,newSquare.y+176)
+ await test('defense.bows[4].id===2&&defense.cash===0')
+ await click('sendWave');await click('fast');await click('drum')
+ await p.evaluate(()=>updateDefense(2.9));await face('guard12')
+ await p.evaluate(()=>updateDefense(10));await test('!defense.running&&!defense.done&&defense.kills===12')
+ await click('close')
+ await click('treasure');await face('treasure12');await click('uncover')
+ await test('nearCache() && hero.journey.maps===1');await click('activity')
+ await face('local12');await click('goCache')
+ await test('goal&&tiles(goal,nearCache().pos)<=1')
+ await p.evaluate(()=>{goal=null;relocate(hero,nearCache().pos)})
+ await shot('dig12');await click('activity');await test('!nearCache()||mobs.some(m=>m.tomb)')
+ await click('home');await click('adventures');await click('lodgeMenu');await face('lodge12');await click('house0')
+ await test('layer===5&&mobs.length===24');await click('activity');await face('nestMap12');await click('route0')
+ await test('goal.site.lair===0');await shot('house12')
+ await p.evaluate(()=>{goal=null;const a=mobs[0];relocate(hero,atDir(a,[0,1],4));lockOn(a,true);hero.gear=fullGear(4);statLine(hero);hero.hp=hero.max})
+ await p.waitForTimeout(850);await shot('shadow12')
+ await click('home')
+ await p.evaluate(()=>{hero.gear=fullGear(2);statLine(hero);hero.hp=hero.max;hero.journey.stones=3;hero.gear[15]={...item(15,1,24),relic:9};statLine(hero);menuPin=false})
+ await click('forge');await click('work_enhance');await click('enhanceSlot15');await face('forge12')
+ await click('raiseRelic');await test('hero.journey.stones===0&&hero.gear[15].t===2');await click('close')
+ await click('adventures');await click('gateMenu');await face('gate12');await click('enterGate');await shot('sky12')
+ await click('auto');await wait('view==="gatePrize"');await face('prize12');await test('runArea.cleared&&hero.journey.escrow.stage===1')
+ await click('nextGate');await click('activity');await face('stage12');await click('cancel')
+ await p.evaluate(()=>{for(const m of mobs)hurt(m,m.max*10,hero,true)})
+ await wait('view==="gatePrize"');await click('prize0');await test('zone.id===0&&hero.journey.tickets===2&&hero.pages>=6')
+ await click('adventures');await click('gateMenu');await click('enterGate')
+ await p.evaluate(()=>hurt(hero,hero.max*100,mobs[0],true))
+ await face('defeat12');await click('backHome');await test('zone.id===0&&hero.hp>0')
+ await p.setViewportSize({width:1252,height:1156});await click('adventures');await face('hubFold12')
+ await click('lodgeMenu');await click('house3');await click('activity');await face('nestFold12')
+ await p.setViewportSize({width:1264,height:560});await face('nestWide12')
+ await click('backHome');await p.reload();await click('job0');await test('hero.journey.bestGate===2&&hero.journey.tickets===1&&hero.gear[15].relic===9')
+ await p.setViewportSize({width:1080,height:608})
+ await p.evaluate(()=>{
+  hero.lv=200;hero.gear=fullGear(7);statLine(hero);hero.hp=hero.max
+  travel(12,4,'',{stage:4,title:'天关 · 断魂雷阵',limit:80});runArea.nextMark=time
+ })
+ await wait('!!runArea.mark');await shot('thunder12')
+ await p.evaluate(()=>{travel(0);hero.journey.miss[9]=3})
+ await click('lord');await click('book9');await click('seekBoss');await wait("view==='map'&&selectedMap===9&&portalHere()");await click('travel');await test("zone.id===9&&!view")
+ await p.evaluate(()=>{
+  travel(9,2);const b=mobs.find(a=>a.boss);relocate(hero,atDir(b,[2,0]));lockOn(b)
+  hurt(b,b.max*10,hero,true)
+ })
+ await p.waitForTimeout(650);await shot('fireDrop12')
+ await test("!auto&&hero.bag.some(e=>e.relic===9&&e.lock)")
+ await click('home');await test('hero.bag.some(e=>e.relic===9)')
+ assert.deepEqual(errors,[]);console.log('Activity touch checks passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

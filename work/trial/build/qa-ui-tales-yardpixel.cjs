@@ -1,0 +1,12 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('url')
+;(async()=>{const b=await chromium.launch({channel:'chrome',headless:true})
+try{
+const p=await b.newPage({viewport:{width:1080,height:608},hasTouch:true,deviceScaleFactor:2})
+await p.goto(pathToFileURL('build/Longsha.html').href);await p.waitForSelector('#job0')
+const ev=t=>p.evaluate(t),tap=x=>p.tap('#'+x)
+await ev('start(0)')
+const state=()=>ev('[view,inYard(),hero.rules.pixel,hero.rules.wing,canvas.width,document.querySelector("#panel header small")?.innerText]')
+console.log(await state());await ev('enterYard()');await tap('settings');await tap('pixelView');await tap('wing')
+console.log(await state());await tap('closeSettings');await tap('home')
+console.log(await state())
+}finally{await b.close()}})()

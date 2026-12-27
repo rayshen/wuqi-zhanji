@@ -1,0 +1,68 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict')
+process.chdir(__dirname)
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+  const p=await browser.newPage({viewport:{width:1080,height:608},hasTouch:true,isMobile:true})
+  const errors=[],ev=s=>p.evaluate(s),tap=id=>p.tap('#'+id)
+  const check=async s=>assert(await ev(s),s)
+  p.on('pageerror',e=>{errors.push(e.stack);console.error(e.stack)})
+  p.setDefaultTimeout(13000)
+  await p.goto(pathToFileURL(process.argv[2]||'build/Longsha.html').href)
+  await p.waitForSelector('#job0')
+  assert.equal(await p.title(),'无旗战纪')
+  await check("document.querySelector('link[rel=icon]').href.startsWith('data:image/png;base64,')")
+  const shot=async name=>{
+   await p.waitForTimeout(250)
+   await p.screenshot({path:'build/wq-'+name+'.jpg',quality:94})
+   const issues=await ev(`(()=>{
+    if(!view)return []
+    const panel=$('panel'),r=panel.getBoundingClientRect()
+    const bad=Array.from(panel.querySelectorAll('[id],.trainEarnings,.oddsHeader,.foot')).filter(el=>
+      el.id&&document.querySelectorAll('#'+el.id).length>1||
+      el.getBoundingClientRect().right>r.right+1||el.getBoundingClientRect().left<r.left-1||
+      (el.clientWidth+2<el.scrollWidth&&!el.classList.contains('scroll')))
+    return bad.map(b=>[b.id,b.className,b.scrollWidth,b.clientWidth]).concat(panel.scrollHeight>panel.clientHeight+3?['height '+panel.scrollHeight+'/'+panel.clientHeight]:[])
+   })()`)
+   console.log(name,JSON.stringify(issues))
+   assert.deepEqual(issues,[])
+  }
+  for(const [w,h,j] of [[1080,608,0],[852,393,1],[1252,1156,2]]){
+   await p.setViewportSize({width:w,height:h})
+   await ev('roles()')
+   await shot('title'+w)
+   await tap('job'+j);await p.fill('#roleName','长河明月'+j);await tap('enterWorld')
+   await p.waitForSelector('#arrival',{state:'detached'})
+   await ev("hero.lv=146;hero.gear=fullGear(6);for(const e of hero.gear)e.house=e.s%2?1:2;hero.known[manuals[job][0]]=true;statLine(hero);hero.hp=hero.max;travel(0)")
+   await tap('gate');await p.waitForSelector('#huntNow')
+   await shot('routes'+w);await tap('huntNow')
+   await check("view==='grounds'&&portalHere()&&selectedMap===7&&document.querySelectorAll('.trainPick').length===12")
+   await shot('level'+w)
+   await tap('trainSite38');await check("$('groundGo').disabled&&!$('groundAuto')")
+   await check("lore[38].slice(1).every(n=>$('panel').textContent.includes(n))")
+   await tap('trainPick');await tap('groundAuto')
+   await check('inGround()&&zone.id===7&&mobs.length===120&&auto&&!view')
+   await p.waitForFunction('field.training.kills>0')
+   await check('field.training.xp>0')
+   await shot('farm'+w)
+   await tap('minimap');await check("view==='local'&&!!$('huntNow')")
+   await shot('local'+w);await tap('huntNow');await tap('trainSite25');await tap('groundGo')
+   await p.waitForSelector('#groundAuto')
+   await check("portalHere()&&selectedMap===25&&view==='grounds'")
+   await tap('groundGo')
+   await check("inGround()&&!auto&&zone.id===25&&!view")
+   await ev("travel(0)")
+   await tap('wardrobe');await tap('tier8');await tap('source')
+   await check("view==='tierSources'&&!!$('gearMap9')&&!!$('gearMap12')&&$('gearMap9').textContent.includes('3.5%')")
+   await shot('odds'+w);await tap('backToLook');await check("view==='wardrobe'&&tier===8")
+   await tap('tier11');await tap('source')
+   await check("$('gearMap35').textContent.includes('12%')&&$('gearMap36').textContent.includes('8%')")
+   await shot('endgame'+w);await tap('backToLook');await tap('tier8')
+   await tap('costume2');await tap('source')
+   await check("$('gearMap9').textContent.includes('0.7%')")
+   await tap('gearMap9');await check("view==='map'&&selectedMap===9")
+   await tap('close')
+  }
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

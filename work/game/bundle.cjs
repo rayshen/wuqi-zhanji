@@ -1,0 +1,8 @@
+const fs=require('fs')
+const read=n=>fs.readFileSync('web/'+n,'utf8')
+const uri=n=>'data:image/'+n.split('.').pop()+';base64,'+fs.readFileSync('web/'+n).toString('base64')
+const res=Object.fromEntries(fs.readdirSync('web').filter(f=>/\.(png|webp)$/.test(f)).map(n=>[n,uri(n)]))
+let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css').replace('icons.png',()=>res['icons.png'])+'</style><script>const resources='+JSON.stringify(res)+'</script>')
+html=html.replace(/<script src="(.*?)"><\/script>/g,(_,f)=>'<script>'+read(f).replace("im.src=n+(atlas[n]?'.webp':'.png')","im.src=resources[n+(atlas[n]?'.webp':'.png')]")+'</script>')
+fs.mkdirSync('build',{recursive:true})
+fs.writeFileSync('build/Longsha.html',html)

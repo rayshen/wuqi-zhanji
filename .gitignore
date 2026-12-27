@@ -1,0 +1,47 @@
+# Local inputs and distributable builds
+/.codex-attachments/
+/outputs/
+.DS_Store
+node_modules/
+__pycache__/
+*.bak
+*.log
+*.apk
+*.aab
+*.zip
+*.idsig
+.env
+.env.*
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+keypass
+local.properties
+
+# Local toolchains, original art exports, scratch previews and verification copies
+/work/sdk/
+/work/flare/
+/work/art02/
+/work/artprev/
+/work/music*/
+/work/verify-*/
+/work/check-release*/
+/work/previous-release/
+/work/inspect.js
+/work/files
+/work/list
+/work/*.jpg
+/work/*.png
+/work/*.txt
+/work/audit2/*.jpg
+/work/audit2/audit.json
+/work/audit2/layout.html
+/work/audit2/prompt.txt
+
+# Some hand-written QA and packaging tools live next to their output.
+/work/*/build/*
+!/work/*/build/*.cjs
+!/work/*/build/*.py
+!/work/*/build/*.sh

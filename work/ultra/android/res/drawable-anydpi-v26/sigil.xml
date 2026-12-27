@@ -1,0 +1,9 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+ <background android:drawable="@android:color/black"/>
+ <foreground>
+  <layer-list>
+   <item><inset android:drawable="@drawable/flame" android:inset="13%"/></item>
+   <item android:drawable="@drawable/depth_mark"/>
+  </layer-list>
+ </foreground>
+</adaptive-icon>
