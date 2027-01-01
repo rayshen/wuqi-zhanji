@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+import { encode } from './encode.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
-const dest = resolve(process.argv[2] || join(root, 'outputs/site'))
+const dest = resolve(process.argv.slice(2).find(arg=>arg!=='--webp') || join(root, 'outputs/site'))
 if (existsSync(dest)) throw new Error('请选择一个新的输出目录，避免混入旧文件')
 const read = path => readFileSync(join(root, path))
 const text = path => read(path).toString('utf8')
@@ -32,14 +34,56 @@ for (const [version, file, digest] of packages) {
 }
 emit('android/SHA256SUMS.txt', packages.map(([,name,digest]) => digest+'  '+name+'\n').join(''))
 
+const encoded = process.argv.includes('--webp') ? await encode(read) : new Map()
+const register = '<script>navigator.serviceWorker?.register("/sw.js",{updateViaCache:"none"}).catch(()=>{})</script>'
+
+// Patch only the hosted entry points. Fail the build if the offline engine
+// has changed and a hook would otherwise silently stop working.
+function hook(source, match, replacement) {
+  const next = source.replace(match,replacement)
+  if (next === source) throw new Error('检查网页加载钩子 '+match)
+  return next
+}
+function stream(name, source, orbit) {
+  if (name === 'panoply.js') {
+    // Keep stable sampler references. The mine skins arrive after the lobby.
+    return hook(source,/ async function load\(\)\{[\s\S]*?\n \}/,` function load(){
+  for(const key of ['armorFront','armorBack','cryptFront','cryptBack']){
+   const t=maps[key]??=new T3.Texture()
+   const img=webArt.texture(key)
+   if(!img||t.image===img)continue
+   images[key]=t.image=img
+   t.flipY=false;t.colorSpace=T3.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true
+  }
+ }`)
+  }
+  if (name === 'render.js') {
+    source = hook(source,/async function loadArt\(\)\{[\s\S]*?\n\}\nfunction resize/, `async function loadArt(){
+ webArt.init(images,allArt)
+ ${orbit?'Panoply.load()':''}
+}
+function resize`)
+    if (orbit) return hook(source,' if(Oblique.canRender()){',` const depthView=Oblique.canRender()
+ if(!webArt.scene(depthView))return
+ if(depthView){
+  if(zone.id===1&&!Panoply.maps.cryptFront.image)Panoply.load()`)
+    return hook(source,'function drawWorld(){','function drawWorld(){\n if(hero&&!webArt.scene(false))return')
+  }
+  if (name === 'ui.js') {
+    source = hook(source,'if(!document.hidden){\n  if(view===', 'if(!document.hidden&&!webArt.paused){\n  if(view===')
+    return hook(source,/( const c=\$\('mapshot'\).getContext\('2d'\)\n)([\s\S]+?c.restore\(\);g=old)/,
+      '$1 webArt.preview(c.canvas,()=>{\n$2\n })')
+  }
+  return source
+}
 function game(version, route) {
   const dir = 'work/' + version + '/web/'
   // Both editions use the same art. One content URL keeps browser caches shared.
   const assets = {}
   for (const name of readdirSync(join(root, dir)).sort()) {
     if (!/^[a-zA-Z0-9_-]+\.(webp|png)$/.test(name)) continue
-    const bytes = read(dir + name)
-    const target = 'art/' + sha(bytes).slice(0,20) + '.' + name.split('.').pop()
+    const bytes = encoded.get(name) || read(dir + name)
+    const target = 'art/' + sha(bytes).slice(0,20) + '.' + (encoded.has(name)?'webp':name.split('.').pop())
     emit(target, bytes)
     assets[name] = '../' + target
   }
@@ -58,9 +102,9 @@ function game(version, route) {
   const scripts = Array.from(page.matchAll(tags), ([,name]) => {
     if (name === 'score.js') return 'window.gameScore=' + JSON.stringify(music)
     const source = text(dir+name)
-    if (name !== 'audio.js') return source
+    if (name !== 'audio.js') return stream(name,source,route==='3d')
     const online = source.replace(/const raw=atob\(data\)[^\n]+\n[^\n]+charCodeAt\(i\)/,
-      "const response=await fetch(data)\n  if(!response.ok)throw new Error('音乐载入失败')\n  const bytes=new Uint8Array(await response.arrayBuffer())")
+      "const response=await webArt.music(data)\n  const bytes=new Uint8Array(await response.arrayBuffer())")
     if (online === source) throw new Error('检查游戏音乐加载器')
     return online
   })
@@ -68,16 +112,26 @@ function game(version, route) {
   const code = scripts.join('\n;\n')
   const script = 'game-'+sha(code).slice(0,16)+'.js'
   emit(route+'/'+script, code)
-  const css = text(dir+'style.css').replaceAll('url(doors13.webp)', 'url('+assets['doors13.webp']+')')
+  const packed = gzipSync(code,{level:9})
+  const gzip = 'game-'+sha(packed).slice(0,16)+'.bin'
+  emit(route+'/'+gzip, packed)
+  const css = text(dir+'style.css').replaceAll('url(doors13.webp)', 'none')+text('site/stream.css')
   const html = page.replace(tags,'').replaceAll('href="flame.png"', 'href="'+assets['flame.png']+'"')
     .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')
-    .replace('</head>', () => '<link rel="preload" as="script" href="'+script+'"></head>')
-    .replace('</body>', () => '<script data-game="'+script+'">window.resources='+JSON.stringify(assets)+';\n'+text('site/load.js')+'</script></body>')
+    .replace('</head>', () => register+'</head>')
+    .replace('</body>', () => `<script data-game="${script}" data-gzip="${gzip}" data-orbit="${route==='3d'}">window.resources=`+JSON.stringify(assets)+';\n'+text('site/load.js')+'</script></body>')
   emit(route+'/index.html',html)
 }
 game('release-222', 'play')
 game('orbit', '3d')
 for (const name of ['intro.webp','title.webp','flame.png']) emit(name,read('work/orbit/web/'+name))
 for (const name of ['dragon.jpg','gate-level.jpg']) emit(name,read('docs/images/'+name))
-emit('index.html',text('site/index.html').replace('/* page styles */',()=>text('site/site.css')))
+let home = text('site/index.html').replace('/* page styles */',()=>text('site/site.css')).replace('</head>',register+'</head>')
+for (const name of ['intro.webp','title.webp','flame.png']) {
+  home = home.replaceAll(name,'art/'+files.get(name).slice(0,20)+'.'+name.split('.').pop())
+}
+emit('index.html',home)
+const urls = [...files.keys()].filter(n=>/^(art|music)\/|^(play|3d)\/game-/.test(n)).map(n=>'/'+n)
+const revision = sha(JSON.stringify([...files])).slice(0,16)
+emit('sw.js',text('site/sw.js').replace('ASSET_PATHS',JSON.stringify(urls)).replace('SHELL_REVISION',revision))
 console.log(files.size+' files -> '+dest)
