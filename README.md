@@ -4,8 +4,17 @@
   <strong>单机微变 ARPG · 战法道 · H5 / Android</strong>
 </p>
 <p align="center">
-  <a href="#快速开始">本地运行</a>　·　<a href="docs/guide.md">打宝手记</a>　·　<a href="docs/3d.md">3D 图集与运镜</a>
+  <a href="https://wuqi.tail88578c.ts.net/"><strong>在线试玩</strong></a>　·　<a href="#安卓下载">安卓下载</a>　·　<a href="docs/guide.md">打宝手记</a>　·　<a href="docs/3d.md">3D 图集</a>
 </p>
+
+| 版本 | 浏览器横屏游玩 | Android 8.0 及以上 |
+| --- | --- | --- |
+| 通用版 | [进入经典 2D](https://wuqi.tail88578c.ts.net/play/) | [下载 APK · 32.2 MB](https://github.com/rayshen/wuqi-zhanji/releases/download/v2.2.2/Wuqi-2.2.2.apk) |
+| 3D 版 | [进入自由视角版](https://wuqi.tail88578c.ts.net/3d/) | [下载 APK · 42.2 MB](https://github.com/rayshen/wuqi-zhanji/releases/download/v2.2.2/Wuqi-3D.apk) |
+
+想看 3D，开门选职业，点「三境试战」进尸王殿。想留下进度，起名后点「创建并进入」。[安装与存档](#安卓下载) · [从源码构建](#快速开始)
+
+## 龙沙城的第一盏灯
 
 大旱第七年，天衡朝按灯籍分水。烬海盟砸开城门，许诺人人自由。七天后，第一口井边挂起了价牌。
 
@@ -63,6 +72,19 @@
 
 [看 3D 运镜动图、同城视角对照与震地连帧 →](docs/3d.md)
 
+## 安卓下载
+
+两个安装包都支持 **Android 8.0 及以上**，安装后能离线游玩。可以同时安装，存档各自独立。
+
+- **[通用版 2.2.2](https://github.com/rayshen/wuqi-zhanji/releases/download/v2.2.2/Wuqi-2.2.2.apk)**　经典 2D，桌面名称「无旗战纪」。[备用下载](https://wuqi.tail88578c.ts.net/android/Wuqi-2.2.2.apk)
+- **[3D 版 2.2.2-orbit.1](https://github.com/rayshen/wuqi-zhanji/releases/download/v2.2.2/Wuqi-3D.apk)**　桌面名称「无旗战纪 · 3D」，图标右下角有蓝色立方体。三个立体场景需要 WebGL 2。[备用下载](https://wuqi.tail88578c.ts.net/android/Wuqi-3D.apk)
+
+1. 在手机浏览器打开上面的 APK 链接，或从 [GitHub Releases](https://github.com/rayshen/wuqi-zhanji/releases/tag/v2.2.2) 的 Assets 里选择对应的 `.apk` 文件。Source code 压缩包供开发使用。
+2. 在下载列表点开安装包。若系统询问安装来源，核对文件后仅为当前浏览器或文件管理器临时授权，装好后可收回。[查看 SHA-256 校验值](https://github.com/rayshen/wuqi-zhanji/releases/download/v2.2.2/SHA256SUMS.txt)
+3. 同版升级请直接覆盖安装。若提示签名冲突，先核对安装包来源和版本。**卸载应用或清除数据会丢失本地角色。**
+
+网页存档保留在当前设备、浏览器与站点下，和安卓包互不同步。清理网站数据、换浏览器或关闭隐私窗口可能丢失进度。网页初次载入建议使用 Wi-Fi。
+
 ## 快速开始
 
 克隆仓库并安装 Node.js 后，在仓库根目录运行以下命令，先体验 3D 自由视角版。
@@ -90,6 +112,8 @@ node bundle.cjs
 
 Android 工程位于各版本的 `android/`。准备 JDK 17、Android SDK 35 和 Build Tools，将 `aapt2`、`d8`、`zipalign`、`apksigner` 及 `zip` 加入 PATH。在本机配置 `ANDROID_JAR`、`KEYSTORE` 和 `KS_PASS` 后，从版本目录执行 `bash build.sh`，输出 `build/Longsha.apk`。
 
-仓库不含 APK、签名密钥或密码。覆盖安装须使用原签名。详见 [3D 构建与校验](work/orbit/README.md) 和 [2D 测试说明](work/release-222/README.md)。
+APK 随 GitHub Release 分发。源码不含签名密钥或密码，覆盖安装须使用原签名。详见 [3D 构建与校验](work/orbit/README.md) 和 [2D 测试说明](work/release-222/README.md)。
+
+要生成与线上相同的静态站点，从上述 Release 下载两份原版 APK，分别存入 `outputs/2.2.2/Wuqi-2.2.2.apk` 和 `outputs/3D/Wuqi-3D.apk`。在仓库根目录运行 `node site/build.mjs`，将生成的 `outputs/site/` 作为站点根目录提供 HTTP 服务。构建时会校验两个 APK 的摘要。重复构建请传入新的输出目录，例如 `node site/build.mjs outputs/site-next`。
 
 </details>
