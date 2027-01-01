@@ -7,14 +7,25 @@ import { resolve, extname } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 const { chromium } = createRequire(new URL('../work/orbit/package.json',import.meta.url))('playwright')
 const root = resolve(process.argv[2] || 'outputs/site')
+const usePages = (await readFile(root+'/sw.js','utf8')).includes('wuqi-zhanji-assets.pages.dev')
 const types = {'.html':'text/html', '.js':'text/javascript', '.webp':'image/webp', '.png':'image/png', '.mp3':'audio/mpeg'}
 const requests = []
-let holdArt = false
+// A separate local origin avoids disabling the browser's caches with routing
+// interception. Exercise both the initial document and worker-owned requests.
+let holdArt = false, edgeRequests = 0
+const edge = createServer((req,res) => {
+  edgeRequests++
+  res.writeHead(req.url.startsWith('/play/') ? 503 : 200,{'Access-Control-Allow-Origin':'*'})
+  res.end('wrong asset')
+})
 const server = createServer(async (req,res) => {
   const path = new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html')
   if (!/^\/(play|3d|art|music)\/[\w.-]+$|^\/sw\.js$/.test(path)) return res.writeHead(404).end()
   try {
-    const body = await readFile(root+path)
+    let body = await readFile(root+path)
+    if (usePages && (path.endsWith('.html') || path==='/sw.js')) {
+      body = body.toString().replaceAll('https://wuqi-zhanji-assets.pages.dev','http://127.0.0.1:'+edge.address().port)
+    }
     requests.push(path)
     if (holdArt && path.startsWith('/art/')) await delay(550)
     res.writeHead(200,{'Content-Type':types[extname(path)] || 'application/octet-stream','Cache-Control':'no-cache'})
@@ -22,11 +33,13 @@ const server = createServer(async (req,res) => {
   } catch { res.writeHead(404).end() }
 })
 const browser = await chromium.launch({channel:process.env.CHROME_CHANNEL || undefined,args:['--enable-unsafe-swiftshader']})
+if (usePages) await new Promise(resolve => edge.listen(0,'127.0.0.1',resolve))
 await new Promise(resolve => server.listen(0,'127.0.0.1',resolve))
 try {
   for (const route of ['play','3d']) {
     const ctx = await browser.newContext({hasTouch:true, viewport:{width:1060,height:630}})
     const errors = []
+    edgeRequests = 0
     for (const repeat of [false,true]) {
       requests.length = 0
       if (repeat) await ctx.setOffline(true)
@@ -38,6 +51,10 @@ try {
       await page.tap('#enterWorld')
       await page.waitForFunction(()=>hero?.name==='试剑' && !webArt.paused && zone.id===0)
       if (!repeat) {
+        if (usePages) {
+          assert(edgeRequests>0,'浏览器未访问 CDN')
+          assert(requests.some(name=>name.includes('/game-')),'脚本未回退源站')
+        }
         const later = await page.evaluate(()=>['abyss.webp','snow.webp','cryptFront.png']
           .filter(n=>resources[n]).map(n=>new URL(resources[n],location.href).pathname))
         assert(!requests.some(p=>later.includes(p)),'下载了无关地图')
@@ -59,9 +76,10 @@ try {
     }
     assert.deepEqual(errors,[])
     await ctx.close()
-    console.log(route,'首次进城、提前进殿、暂停恢复、断网重进通过')
+    console.log(route,'首次进城、提前进殿、暂停恢复、断网重进通过',usePages?'含 CDN 异常回退':'')
   }
 } finally {
   await browser.close()
   server.close()
+  if (usePages) edge.close()
 }

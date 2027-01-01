@@ -46,7 +46,8 @@
         const hit = await store.match(url).catch(() => null)
         if (hit) return hit
       }
-      const response = await fetch(url, {signal:controller.signal, priority:low?'low':'high',
+      const request = navigator.serviceWorker?.controller ? fetch : fetchAsset
+      const response = await request(url, {signal:controller.signal, priority:low?'low':'high',
         cache:reload?'reload':'force-cache'})
       if (response.status !== 200 || response.redirected) throw new Error('资源不可用')
       const data = await response.blob()

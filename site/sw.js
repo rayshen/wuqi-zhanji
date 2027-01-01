@@ -33,7 +33,7 @@ self.addEventListener('fetch', event => {
     const store = await caches.open(page || screenshot ? shell : bucket).catch(() => null)
     const hit = store && await store.match(url.href).catch(() => null)
     if (hit && req.cache !== 'reload' && !(page && req.cache==='no-cache')) return hit
-    const response = await fetch(req).catch(err => {
+    const response = await (page ? fetch(req) : fetchAsset(req)).catch(err => {
       if (hit) return hit
       throw err
     })

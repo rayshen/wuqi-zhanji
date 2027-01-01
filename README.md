@@ -14,7 +14,9 @@
 
 想看 3D，开门选职业，点「三境试战」进尸王殿。想留下进度，起名后点「创建并进入」。[安装与存档](#安卓下载) · [从源码构建](#快速开始)
 
-**网页加载**　开门和选角时优先准备龙沙城。进城后，其他地图在后台逐张下载。提前传送会优先加载目标场景，等待时暂停战斗，断线可以原地重试。两个版本共用相同的素材缓存，角色存档各自独立。再次进入请使用同一浏览器，未缓存的区域仍需联网。
+**网页加载**　开门和选角时优先准备龙沙城。进城后，其他地图在后台逐张下载。提前传送会优先加载目标场景，等待时暂停战斗，断线可以原地重试。两个版本共用素材缓存，角色存档各自独立。请在同一浏览器使用原网址，未缓存的区域仍需联网。
+
+图像、音乐和游戏脚本优先从 Cloudflare Pages 加载。遇到网络错误、超时或文件校验失败，游戏会自动从原站补齐。若 GitHub 下载较慢，可用[安卓下载](#安卓下载)中的备用链接。
 
 ## 龙沙城的第一盏灯
 
@@ -116,7 +118,7 @@ Android 工程位于各版本的 `android/`。准备 JDK 17、Android SDK 35 和
 
 APK 随 GitHub Release 分发。源码不含签名密钥或密码，覆盖安装须使用原签名。详见 [3D 构建与校验](work/orbit/README.md) 和 [2D 测试说明](work/release-222/README.md)。
 
-从上述 Release 下载两份原版 APK，分别存入 `outputs/2.2.2/Wuqi-2.2.2.apk` 和 `outputs/3D/Wuqi-3D.apk`。构建时会校验两个 APK 的摘要。已有 Chrome 并在 `work/orbit/` 执行过 `npm ci` 后，在仓库根目录执行以下命令，生成线上使用的同分辨率 WebP 贴图并验证双版加载。
+从上述 Release 下载两份原版 APK，分别存入 `outputs/2.2.2/Wuqi-2.2.2.apk` 和 `outputs/3D/Wuqi-3D.apk`。构建时会校验两个 APK 的摘要。已有 Chrome 并在 `work/orbit/` 执行过 `npm ci` 后，在仓库根目录执行以下命令，生成同分辨率 WebP 贴图并验证双版加载。
 
 ```sh
 CHROME_CHANNEL=chrome node site/build.mjs outputs/site --webp
@@ -124,5 +126,15 @@ CHROME_CHANNEL=chrome node site/smoke.mjs outputs/site
 ```
 
 只安装 Node.js 也可运行 `node site/build.mjs`，3D 版将使用体积更大的原始 PNG。重复构建请传入新的输出目录。将输出目录作为站点根目录，通过 HTTPS 或 localhost 提供服务，确保 `/sw.js` 使用 JavaScript MIME 类型。入口按构建版本更新，图片、音乐和脚本按内容摘要复用。省流模式下，仅在浏览器能报告该模式时停用后台预取。
+
+**双源部署**　默认构建只从本站取资源。维护线上版本时，在构建命令中追加 `--pages`。自行部署请先在 `site/build.mjs` 中换成自己的 Pages 域名，并同步修改测试域名。游戏存档始终属于入口站点。
+
+```sh
+CHROME_CHANNEL=chrome node site/build.mjs outputs/origin --webp --pages
+CHROME_CHANNEL=chrome node site/smoke.mjs outputs/origin
+node site/pages.mjs outputs/origin outputs/pages
+```
+
+先将 `outputs/pages/` 上传至 Pages。该目录只含静态资源、响应头规则和 404 页面。确认线上文件摘要和跨域响应头后，将同一次构建的完整 `outputs/origin/` 部署至原站。保留原站所有资源用于回退。单个 CDN 请求等待上限为 6.5 秒，15 秒内两次失败后，当前加载器会优先使用原站 60 秒。测试使用本地模拟的异常响应，不依赖外网。
 
 </details>

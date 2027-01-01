@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { encode } from './encode.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
-const dest = resolve(process.argv.slice(2).find(arg=>arg!=='--webp') || join(root, 'outputs/site'))
+const dest = resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--')) || join(root, 'outputs/site'))
 if (existsSync(dest)) throw new Error('请选择一个新的输出目录，避免混入旧文件')
 const read = path => readFileSync(join(root, path))
 const text = path => read(path).toString('utf8')
@@ -35,7 +35,19 @@ for (const [version, file, digest] of packages) {
 emit('android/SHA256SUMS.txt', packages.map(([,name,digest]) => digest+'  '+name+'\n').join(''))
 
 const encoded = process.argv.includes('--webp') ? await encode(read) : new Map()
-const register = '<script>navigator.serviceWorker?.register("/sw.js",{updateViaCache:"none"}).catch(()=>{})</script>'
+const edge = process.argv.includes('--pages') ? 'https://wuqi-zhanji-assets.pages.dev' : ''
+const register = (edge ? `<link rel="preconnect" href="${edge}" crossorigin>` : '')+
+  '<script>navigator.serviceWorker?.register("/sw.js",{updateViaCache:"none"}).catch(()=>{})</script>'
+const payload = n => /^(art|music)\/|^(play|3d)\/game-/.test(n)
+function transport(include) {
+  if (!edge) return 'const fetchAsset = fetch\n'
+  const hashes = {}
+  for (const [path,digest] of files) {
+    if (include(path)) hashes['/'+path] = 'sha256-'+Buffer.from(digest,'hex').toString('base64')
+  }
+  return text('site/transport.js').replace('PAGES_ORIGIN',JSON.stringify(edge))
+    .replace('ASSET_INTEGRITY',JSON.stringify(hashes))
+}
 
 // Patch only the hosted entry points. Fail the build if the offline engine
 // has changed and a hook would otherwise silently stop working.
@@ -119,7 +131,8 @@ function game(version, route) {
   const html = page.replace(tags,'').replaceAll('href="flame.png"', 'href="'+assets['flame.png']+'"')
     .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')
     .replace('</head>', () => register+'</head>')
-    .replace('</body>', () => `<script data-game="${script}" data-gzip="${gzip}" data-orbit="${route==='3d'}">window.resources=`+JSON.stringify(assets)+';\n'+text('site/load.js')+'</script></body>')
+    .replace('</body>', () => `<script data-game="${script}" data-gzip="${gzip}" data-orbit="${route==='3d'}">window.resources=`+JSON.stringify(assets)+';\n'+
+      transport(n=>payload(n) && (!n.includes('/game-') || n.startsWith(route+'/')))+text('site/load.js')+'</script></body>')
   emit(route+'/index.html',html)
 }
 game('release-222', 'play')
@@ -130,8 +143,15 @@ let home = text('site/index.html').replace('/* page styles */',()=>text('site/si
 for (const name of ['intro.webp','title.webp','flame.png']) {
   home = home.replaceAll(name,'art/'+files.get(name).slice(0,20)+'.'+name.split('.').pop())
 }
+if (edge) {
+  const backdrop = 'art/'+files.get('intro.webp').slice(0,20)+'.webp'
+  const header = transport(n=>n.endsWith('.jpg') || n.startsWith('art/') && home.includes(n))
+  home = home.replaceAll('url('+backdrop+')','var(--backdrop,none)').replaceAll(' src="',' data-art="')
+    .replace('</body>',()=>'<script>'+header+text('site/home.js').replace('HOME_ART',backdrop)+'</script></body>')
+}
 emit('index.html',home)
-const urls = [...files.keys()].filter(n=>/^(art|music)\/|^(play|3d)\/game-/.test(n)).map(n=>'/'+n)
+const urls = [...files.keys()].filter(payload).map(n=>'/'+n)
 const revision = sha(JSON.stringify([...files])).slice(0,16)
-emit('sw.js',text('site/sw.js').replace('ASSET_PATHS',JSON.stringify(urls)).replace('SHELL_REVISION',revision))
+emit('sw.js',transport(n=>payload(n)||n.endsWith('.jpg'))+
+  text('site/sw.js').replace('ASSET_PATHS',JSON.stringify(urls)).replace('SHELL_REVISION',revision))
 console.log(files.size+' files -> '+dest)
